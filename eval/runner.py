@@ -58,8 +58,14 @@ def run_eval(runs_per_case=RUNS_PER_CASE):
             "success_rate": passed_count / runs_per_case,
             "runs": case_runs,
         })
-
-        print(f"[{case['id']}] {passed_count}/{runs_per_case}")
+        # Сохраняем промежуточный результат после каждого кейса
+        partial_path = RESULTS_DIR / "results_partial.json"
+        partial_path.write_text(
+            json.dumps({"results": all_results}, ensure_ascii=False, indent=2),
+            encoding="utf-8",
+        )
+        print(f"[{case['id']}] {passed_count}/{runs_per_case} "
+            f"(прошло {round(time.time() - started, 1)} сек)")
 
     # Итоговые метрики
     total_runs = len(cases) * runs_per_case
