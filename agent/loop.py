@@ -96,6 +96,9 @@ def run_agent(user_message, history=None, max_steps=8, reasoning=True):
                 "content": json.dumps(result, ensure_ascii=False),
             })
 
+    if step + 1 > 5:  # Добавлем ограничение на кол-во шагов
+        trace.append({"warning": "много шагов", "steps": step + 1})
+
     # Если дошли до лимита шагов, то сообщаем, что не справились
     return {
         "answer": "Не удалось решить задачу за отведённое число шагов. "
