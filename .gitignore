@@ -1,0 +1,5 @@
+.env
+.venv
+project_requirements
+seminars
+shop.db
