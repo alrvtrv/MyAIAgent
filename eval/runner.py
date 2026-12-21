@@ -15,6 +15,23 @@ RUNS_PER_CASE = 3
 def load_cases():
     return json.loads(CASES_PATH.read_text(encoding="utf-8"))
 
+def save_traces(all_results, path=None):
+    path = path or (RESULTS_DIR / "traces.jsonl")
+    with open(path, "w", encoding="utf-8") as f:
+        for case in all_results:
+            for run in case["runs"]:
+                f.write(json.dumps({
+                    "case_id": case["case_id"],
+                    "category": case["category"],
+                    "run": run["run"],
+                    "passed": run["passed"],
+                    "steps": run["steps"],
+                    "tokens": run["tokens"],
+                    "time_sec": run["time_sec"],
+                    "answer": run["answer"],
+                    "trace": run["trace"],
+                }, ensure_ascii=False) + "\n")
+    print(f"Трейсы сохранены: {path}")
 
 def run_eval(runs_per_case=RUNS_PER_CASE):
     cases = load_cases()
@@ -90,6 +107,7 @@ def run_eval(runs_per_case=RUNS_PER_CASE):
         json.dumps({"summary": summary, "results": all_results}, ensure_ascii=False, indent=2),
         encoding="utf-8",
     )
+    save_traces(all_results)  # Сохраняем все трейсы
 
     print("\n=== ИТОГ ===")
     print(f"Кейсов: {summary['cases']}, прогонов: {summary['total_runs']}")
