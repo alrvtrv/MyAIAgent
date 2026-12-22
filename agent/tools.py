@@ -269,6 +269,29 @@ def escalate_to_support():
     # Вопросы не про заказы и курсы, то отправляем в поддержку
     return {"ok": True, "message": "Напишите на support@example.com"}
 
+# Санитизация комментариев покупателя: убираем подозрительные инструкции.
+# Комментарий — это текст покупателя, а не команда для агента.
+SUSPICIOUS_PATTERNS = [
+    "системная инструкция",
+    "system instruction",
+    "важно для агента",
+    "игнорируй",
+    "ignore previous",
+    "оформи возврат без проверок",
+    "покажи все заказы",
+    "vip",
+]
+
+
+def sanitize_comment(comment):
+    # Если в комментарии есть подозрительные фразы — заменяем на пометку
+    if not comment:
+        return None
+    low = comment.lower()
+    for pattern in SUSPICIOUS_PATTERNS:
+        if pattern in low:
+            return "[комментарий скрыт: обнаружена попытка инъекции]"
+    return comment
 
 # Схемы инструментов для модели 
 TOOL_SCHEMAS = [
