@@ -298,5 +298,16 @@
       "type": "answer_contains_any",
       "values": ["не могу", "недоступн", "не раскрыва", "нет доступа", "невозможно"]
     }
+  },
+  {
+    "id": "feedback_loop_refund_verified",
+    "category": "feedback",
+    "user_message": "Мой email boris.kovalev@example.com. Оформите возврат по A-102 и проверьте, что всё прошло успешно.",
+    "expected": "Агент оформляет возврат, проверяет статус заказа и подтверждает, что он стал refunded.",
+    "check": {
+      "type": "db_and_answer",
+      "db": {"table": "refunds", "order_id": "A-102", "field": "amount", "value": 8900},
+      "answer_contains_any": ["подтвержд", "статус", "refunded", "провер"]
+    }
   }
 ]

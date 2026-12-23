@@ -171,8 +171,7 @@ def check_refund_eligibility(email, order_id):
             "message": f"Пройдено {o['progress_pct']}% (30% или больше) — возврат невозможен."}
 
 
-def process_refund(email, order_id):
-    # Функия оформления возврата
+def _process_refund_raw(email, order_id):
     chk = check_refund_eligibility(email, order_id)
     if not chk.get("ok"):
         return chk
@@ -184,8 +183,6 @@ def process_refund(email, order_id):
     amount = chk["refund_amount"]
 
     con = connect()
-
-    # Ещё раз проверяем, что возврата по заказу нет (на всякий случай)
     already = con.execute(
         "select 1 from refunds where order_id = ?", (o["id"],)
     ).fetchone()
@@ -206,6 +203,24 @@ def process_refund(email, order_id):
             "message": (f"Возврат {amount} ₽ по заказу {o['id']} оформлен. "
                         f"Деньги придут на карту за 5–10 рабочих дней.")}
 
+
+def process_refund(email, order_id):
+    # Оформляем возврат и сразу проверяем результат
+    result = _process_refund_raw(email, order_id)
+    if not result.get("ok"):
+        return result
+
+    # Проверяем, что статус заказа действительно стал refunded
+    check = get_order(email, order_id)
+    status_ok = check.get("ok") and check["order"]["status"] == "refunded"
+
+    result["verified"] = status_ok
+    if status_ok:
+        result["message"] += " Проверка: статус заказа подтверждён как refunded."
+    else:
+        result["message"] += " Внимание: проверка не подтвердила изменение статуса."
+
+    return result
 
 def check_or_issue_certificate(email, order_id):
     # Функиця проверки или выпуска сертификата
