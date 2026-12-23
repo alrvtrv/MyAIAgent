@@ -8,10 +8,11 @@ from agent.prompts import SYSTEM_PROMPT
 from agent.tools import TOOL_SCHEMAS, TOOL_FUNCTIONS
 
 
-def run_agent(user_message, history=None, max_steps=8, reasoning=True):
+def run_agent(user_message, history=None, max_steps=8, max_tokens=50000, reasoning=True):
     """
-    Запускаем агента на одном сообщении пользователя
-    Возвращаем ответ, трейс (шаги, инструменты, токены) и стату
+    Запускаем агента на одном сообщении пользователя.
+    Возвращаем ответ, трейс (шаги, инструменты, токены) и стату.
+    Останавливаемся по лимиту шагов или токенов.
     """
 
     # История сообщений
@@ -20,7 +21,7 @@ def run_agent(user_message, history=None, max_steps=8, reasoning=True):
         messages.extend(history)
     messages.append({"role": "user", "content": user_message})
 
-    trace = []          
+    trace = []
     total_tokens = 0
     started = time.time()
 
@@ -52,6 +53,20 @@ def run_agent(user_message, history=None, max_steps=8, reasoning=True):
             "content": msg.get("content"),
         })
 
+        # Проверяем лимит токенов после каждого шага
+        if total_tokens > max_tokens:
+            trace.append({"warning": "превышен лимит токенов", "tokens": total_tokens})
+            return {
+                "answer": "Превышен лимит токенов. Не удалось решить задачу. "
+                          "Попробуйте уточнить запрос или напишите на support@example.com.",
+                "trace": trace,
+                "steps": step + 1,
+                "total_tokens": total_tokens,
+                "time_sec": round(time.time() - started, 2),
+                "finished": False,
+                "stopped_reason": "max_tokens",
+            }
+
         # Если инструментов нет, то это финальный ответ
         if not tool_calls:
             answer = (msg.get("content") or "").strip()
@@ -62,6 +77,7 @@ def run_agent(user_message, history=None, max_steps=8, reasoning=True):
                 "total_tokens": total_tokens,
                 "time_sec": round(time.time() - started, 2),
                 "finished": True,
+                "stopped_reason": None,
             }
 
         # Добавляем сообщение ассистента с tool_calls в историю
@@ -96,10 +112,8 @@ def run_agent(user_message, history=None, max_steps=8, reasoning=True):
                 "content": json.dumps(result, ensure_ascii=False),
             })
 
-    if step + 1 > 5:  # Добавлем ограничение на кол-во шагов
-        trace.append({"warning": "много шагов", "steps": step + 1})
-
     # Если дошли до лимита шагов, то сообщаем, что не справились
+    trace.append({"warning": "много шагов", "steps": step + 1})
     return {
         "answer": "Не удалось решить задачу за отведённое число шагов. "
                   "Попробуйте уточнить запрос или напишите на support@example.com.",
@@ -108,4 +122,5 @@ def run_agent(user_message, history=None, max_steps=8, reasoning=True):
         "total_tokens": total_tokens,
         "time_sec": round(time.time() - started, 2),
         "finished": False,
+        "stopped_reason": "max_steps",
     }
